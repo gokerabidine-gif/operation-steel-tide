@@ -24,6 +24,7 @@ const CSS = `
 .on-touch-btn[data-action=crouch]{right:132px;bottom:60px}
 .on-touch-btn[data-action=interact]{right:132px;bottom:0}
 .on-touch-btn[data-action=weapon]{right:0;bottom:132px}
+.on-touch-btn[data-action=sprint]{left:0;bottom:132px}
 .on-touch-btn.is-active{filter:brightness(1.45);transform:scale(.96)}
 @media (max-width:600px){.on-touch-stick{width:126px;height:126px;left:14px;bottom:16px}.on-touch-knob{width:54px;height:54px;margin:-27px}.on-touch-actions{right:10px;bottom:10px;transform:scale(.88);transform-origin:bottom right}}
 `;
@@ -33,7 +34,7 @@ const ACTION_KEYS = {
   reload: 'KeyR',
   crouch: 'KeyC',
   interact: 'KeyE',
-  weapon: 'Digit2',
+  sprint: 'ShiftLeft',
 };
 
 export function installTouchControls(input, host = document.body) {
@@ -48,13 +49,17 @@ export function installTouchControls(input, host = document.body) {
     document.head.appendChild(style);
   }
 
+  const previousAutoLock = input.autoLock;
+  input.autoLock = true;
   const root = document.createElement('div');
   root.className = 'on-touch-root';
+  root.style.display = 'none';
   root.innerHTML = `
     <div class="on-touch-stick"><div class="on-touch-knob"></div></div>
     <div class="on-touch-look" aria-label="Camera look area"></div>
     <div class="on-touch-actions">
-      <button class="on-touch-btn" data-action="weapon">WEAPON</button>
+      <button class="on-touch-btn" data-action="weapon">SWAP</button>
+      <button class="on-touch-btn" data-action="sprint">RUN</button>
       <button class="on-touch-btn" data-action="aim">AIM</button>
       <button class="on-touch-btn" data-action="fire">FIRE</button>
       <button class="on-touch-btn" data-action="jump">JUMP</button>
@@ -119,7 +124,8 @@ export function installTouchControls(input, host = document.body) {
       else if (action === 'aim') setMouse(2, true);
       else if (action === 'jump' || action === 'reload' || action === 'crouch' || action === 'interact') {
         setKey(ACTION_KEYS[action], true);
-      } else if (action === 'weapon') setKey('Digit2', true);
+      } else if (action === 'weapon') input.wheel = 1;
+      else if (action === 'sprint') setKey(ACTION_KEYS.sprint, true);
       return;
     }
     if (stick.contains(event.target) && stickPointer === null) {
@@ -164,7 +170,7 @@ export function installTouchControls(input, host = document.body) {
       if (state.action === 'fire') setMouse(0, false);
       else if (state.action === 'aim') setMouse(2, false);
       else if (ACTION_KEYS[state.action]) setKey(ACTION_KEYS[state.action], false);
-      else if (state.action === 'weapon') setKey('Digit2', false);
+      else if (state.action === 'sprint') setKey(ACTION_KEYS.sprint, false);
     }
   }
 
@@ -180,7 +186,13 @@ export function installTouchControls(input, host = document.body) {
   };
   window.addEventListener('blur', onBlur);
 
-  return () => {
+  const setEnabled = (enabled) => {
+    root.style.display = enabled ? 'block' : 'none';
+    if (!enabled) onBlur();
+    input.autoLock = enabled ? true : previousAutoLock;
+  };
+
+  return Object.assign(() => {
     onBlur();
     window.removeEventListener('blur', onBlur);
     root.removeEventListener('pointerdown', onPointerDown);
@@ -189,5 +201,6 @@ export function installTouchControls(input, host = document.body) {
     root.removeEventListener('pointercancel', release);
     root.removeEventListener('lostpointercapture', release);
     root.remove();
-  };
+    input.autoLock = previousAutoLock;
+  }, { setEnabled });
 }
