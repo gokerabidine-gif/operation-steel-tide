@@ -130,8 +130,13 @@ jobs:
               "android.sdk_path = /usr/local/lib/android/sdk",
               "android.sdk_path = " + os.environ["ANDROID_HOME"]
           )
+          content = content.replace(
+              "android.archs = arm64-v8a",
+              "android.archs = arm64-v8a,x86_64"
+          )
           path.write_text(content)
           print("Using Android SDK:", os.environ["ANDROID_HOME"])
+          print("Building ARM64 distribution APK and x86_64 emulator-test APK")
           PY
 
       - name: Build complete ARM64 Android APK
@@ -143,10 +148,14 @@ jobs:
       - name: Verify APK output
         run: |
           set -eux
-          APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*.apk" -type f | head -n 1)
-          test -n "$APK"
-          ls -lh "$APK"
-          sha256sum "$APK"
+          ARM64_APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*arm64-v8a*.apk" -type f | head -n 1)
+          X86_APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*x86_64*.apk" -type f | head -n 1)
+          test -n "$ARM64_APK"
+          test -n "$X86_APK"
+          echo "ARM64 APK (distribution): $ARM64_APK"
+          echo "x86_64 APK (emulator test only): $X86_APK"
+          ls -lh "$ARM64_APK" "$X86_APK"
+          sha256sum "$ARM64_APK" "$X86_APK"
 
       - name: Enable KVM for Android runtime test
         run: |
@@ -166,7 +175,7 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -eu
-            APK="$(find android_heaven3d_game/bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+            APK="$(find android_heaven3d_game/bin -maxdepth 1 -type f -name '*x86_64*.apk' | head -n 1)"
             test -n "$APK"
             adb install -r "$APK"
             adb logcat -c
@@ -202,6 +211,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: heaven3d-hqfps-arena-full-game-arm64
-          path: android_heaven3d_game/bin/*.apk
+          path: android_heaven3d_game/bin/*arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 14
