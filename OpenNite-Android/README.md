@@ -17,14 +17,14 @@ Clone the repository with submodules enabled:
 ```sh
 git clone --recurse-submodules https://github.com/gokerabidine-gif/operation-steel-tide.git
 cd operation-steel-tide/OpenNite-Android
-./scripts/prepare-upstream.sh
+bash ./scripts/prepare-upstream.sh
 ```
 
 If the repository was already cloned without submodules:
 
 ```sh
 git submodule update --init --recursive
-./OpenNite-Android/scripts/prepare-upstream.sh
+bash ./OpenNite-Android/scripts/prepare-upstream.sh
 ```
 
 The preparation script copies the mobile touch adapter into the upstream source tree and applies the verified integration patch. It does not yet replace Electron runtime APIs or produce an APK.
@@ -38,4 +38,4 @@ The preparation script copies the mobile touch adapter into the upstream source 
 - Add Capacitor/Android project and a separate GitHub Actions APK build.
 - Test startup, training/match loading, movement, camera, weapons, audio, map install/remove, persistence, pause/resume, and performance on a real Android device.
 
-A simple WebView/Capactor wrapper is not enough on its own. The upstream game still needs a proper mobile runtime and device validation.
+A simple WebView/Capacitor wrapper is not enough on its own. The upstream game still needs a proper mobile runtime and device validation.
