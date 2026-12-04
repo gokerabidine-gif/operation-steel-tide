@@ -27,7 +27,7 @@ git submodule update --init --recursive
 bash ./OpenNite-Android/scripts/prepare-upstream.sh
 ```
 
-The preparation script copies the touch and browser-runtime adapters into the upstream source tree and applies patches for match-lifecycle controls plus IndexedDB-backed GLB loading. The runtime adapter still needs validation in a real browser/Capacitor build; it does not produce an APK.
+The preparation script copies the adapters and applies verified, idempotent source edits to connect match-lifecycle touch controls and IndexedDB-backed GLB loading. The integration is now checked by GitHub Actions; a successful build and runtime testing are still required. It does not produce an APK.
 
 ## Mobile requirements still outstanding
 
