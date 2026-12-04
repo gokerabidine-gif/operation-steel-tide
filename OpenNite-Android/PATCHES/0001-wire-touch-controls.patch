@@ -1,0 +1,58 @@
+diff --git a/src/main.js b/src/main.js
+--- a/src/main.js
++++ b/src/main.js
+@@ -4,6 +4,7 @@
+ import { settings } from './core/settings.js';
+ import { account } from './core/account.js';
+ import { AudioEngine } from './core/audio.js';
+ import { Input } from './core/input.js';
++import { installTouchControls } from './adapters/touch-controls.js';
+ import { MapManager } from './core/map-manager.js';
+ import { loadGunConfig } from './game/gun-config.js';
+ import { Game } from './game/game.js';
+@@ -44,4 +45,6 @@
+     this.audio = new AudioEngine(settings);
+     this.input = new Input(this.canvas);
++    // Touch overlay remains hidden until a match/training session starts.
++    this.touchControls = installTouchControls(this.input, document.body);
+     this.ui = new UI(this.uiRoot, this, settings, this.maps, this.audio, account);
+     this.game = new Game(this.canvas, this.uiRoot, settings, this.audio, this.input, this);
+@@ -110,6 +113,7 @@
+       await this.game.startMatch({
+         map,
+         bots: settings.get('maxBots'),
+         difficulty: settings.get('botDifficulty'),
+       });
++      this.touchControls?.setEnabled(true);
+       this.hideLoading();
+@@ -130,7 +134,8 @@
+       await this.game.startMatch({
+         map,
+         training: true,
+         bots: 0,
+         difficulty: 'easy',
+       });
++      this.touchControls?.setEnabled(true);
+       this.hideLoading();
+@@ -145,5 +150,6 @@
+   requestPause() {
+     if (!this.game || this.game.mode !== 'playing' || this.game.ending || this.game.paused) return;
++    this.touchControls?.setEnabled(false);
+     this.game.setPaused(true);
+     this.ui.showPause();
+@@ -151,4 +157,5 @@
+   resumeGame() {
+     this.ui.clear();
+     this.game.resume();
++    this.touchControls?.setEnabled(true);
+@@ -156,4 +163,5 @@
+   returnToMenu() {
++    this.touchControls?.setEnabled(false);
+     this.game.disposeMatch();
+     this.ui.showMenu();
+@@ -161,5 +169,6 @@
+   onMatchEnd(result) {
++    this.touchControls?.setEnabled(false);
+     if (this.game) this.game.paused = true;
+     this.ui.showResults(result);
+     this.awardMatch(result);
