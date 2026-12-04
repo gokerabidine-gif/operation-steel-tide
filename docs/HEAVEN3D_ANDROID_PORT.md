@@ -64,12 +64,30 @@ useful, but the following blockers remain:
    for the first Android runtime. Only a minimal game runtime should be
    packaged.
 
+## Android recipe check (2026-12-04)
+
+The current `python-for-android` development recipe tree contains a ModernGL
+recipe (version 5.10.0). This is useful evidence that the Python extension can
+be cross-compiled in at least one Android packaging configuration; it is not
+proof that Heaven3D can create a valid rendering context on Android.
+
+The same recipe tree still pins Pygame to 2.1.0 and explicitly warns that some
+Pygame functionality and dependencies are untested or incomplete. Therefore,
+do not assume the default Pygame recipe is compatible with a current Python
+toolchain. A pinned, tested Pygame recipe may be required. Any recipe override
+must be built and exercised on an actual ARM64 device before it is accepted.
+
+References:
+- https://github.com/kivy/python-for-android/blob/develop/pythonforandroid/recipes/moderngl/__init__.py
+- https://github.com/kivy/python-for-android/blob/develop/pythonforandroid/recipes/pygame/__init__.py
+- https://python-for-android.readthedocs.io/en/latest/
+
 ## Recommended prototype sequence
 
-1. Use python-for-android/Buildozer as the first packaging experiment: its
-   SDL2 bootstrap and current recipe tree provide a plausible path for Python,
-   Pygame, ModernGL, pyglm and NumPy. Pin a compatible Python/Pygame set rather
-   than accepting the default Pygame 2.1.0 blindly.
+1. Use python-for-android/Buildozer as the first packaging experiment. The
+   current recipe tree includes ModernGL, pyglm and NumPy support, but Pygame
+   is pinned to an old version and needs compatibility testing or a recipe
+   override.
 2. Build a minimal ARM64 Android app and verify a Pygame SDL surface plus
    touch input. Treat a successful build as insufficient; install and launch
    the APK on-device and check native imports.
