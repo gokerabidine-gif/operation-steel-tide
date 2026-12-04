@@ -1,0 +1,24 @@
+diff --git a/src/main.js b/src/main.js
+--- a/src/main.js
++++ b/src/main.js
+@@ -7,6 +7,7 @@
+ import { Input } from './core/input.js';
+ import { installTouchControls } from './adapters/touch-controls.js';
++import { installBrowserRuntime } from './adapters/browser-runtime.js';
+ import { MapManager } from './core/map-manager.js';
+@@ -26,2 +27,3 @@
+   async init() {
++    installBrowserRuntime();
+     this.setLoading(8, 'Cargando configuración...');
+diff --git a/src/game/world.js b/src/game/world.js
+--- a/src/game/world.js
++++ b/src/game/world.js
+@@ -2868,4 +2868,4 @@
+-    const res = (await tryFetch(installedUrl, true)) || (await tryFetch(bundledUrl));
+-    if (!res) throw new Error(`No se pudo descargar el mapa ${this.file}`);
+-
+-    const buffer = await res.arrayBuffer();
++    const storedBlob = await window.opennite?.maps?.readBinary?.(this.file);
++    const res = storedBlob ? null : (await tryFetch(installedUrl, true)) || (await tryFetch(bundledUrl));
++    if (!storedBlob && !res) throw new Error(`No se pudo descargar el mapa ${this.file}`);
++    const buffer = storedBlob ? await storedBlob.arrayBuffer() : await res.arrayBuffer();
