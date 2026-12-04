@@ -66,20 +66,25 @@ useful, but the following blockers remain:
 
 ## Recommended prototype sequence
 
-1. Build a minimal ARM64 Android app with the chosen Python packaging route
-   and verify a Pygame SDL surface plus touch input.
-2. Prove a ModernGL context can be created on that surface. Record the actual
+1. Use python-for-android/Buildozer as the first packaging experiment: its
+   SDL2 bootstrap and current recipe tree provide a plausible path for Python,
+   Pygame, ModernGL, pyglm and NumPy. Pin a compatible Python/Pygame set rather
+   than accepting the default Pygame 2.1.0 blindly.
+2. Build a minimal ARM64 Android app and verify a Pygame SDL surface plus
+   touch input. Treat a successful build as insufficient; install and launch
+   the APK on-device and check native imports.
+3. Prove a ModernGL context can be created on that surface. Record the actual
    GL vendor, renderer and version strings from the device.
-3. Render one triangle using the exact shader language/profile supported by
+4. Render one triangle using the exact shader language/profile supported by
    the device. Then test depth, framebuffer objects, multiple render targets,
    floating-point textures and shadow-map formats individually.
-4. Build a stripped Heaven3D runtime with Numba disabled and without Hub,
+5. Build a stripped Heaven3D runtime with Numba disabled and without Hub,
    editor, Tkinter or desktop-only modules.
-5. Add touch controls and Android pause/resume/focus handling.
-6. Only after the graphics and dependency tests pass, add the character,
+6. Add touch controls and Android pause/resume/focus handling.
+7. Only after the graphics and dependency tests pass, add the character,
    animation, physics and a small test scene. Reduce renderer settings before
    profiling.
-7. Produce a debug APK in CI and install/run it on a real ARM64 Android device.
+8. Produce a debug APK in CI and install/run it on a real ARM64 Android device.
    Do not call the port successful until the app boots, renders and accepts
    touch input on-device.
 
