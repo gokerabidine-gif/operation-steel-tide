@@ -56,14 +56,22 @@ jobs:
               source = path.read_text()
               source = source.replace("3.14.2", "3.12.10")
               path.write_text(source)
+          cython_recipe = root / "cython" / "__init__.py"
+          source = cython_recipe.read_text().replace("version = '0.29.36'", "version = '3.1.3'")
+          cython_recipe.write_text(source)
+
           pygame_recipe = root / "pygame" / "__init__.py"
           source = pygame_recipe.read_text().replace("version = '2.1.0'", "version = '2.6.1'")
           source = source.replace(
               "depends = ['sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']",
               "depends = ['cython', 'sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']"
           )
+          source = source.replace(
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n",
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n        env['PYTHONPATH'] = self.ctx.get_python_install_dir(arch.arch)\n"
+          )
           pygame_recipe.write_text(source)
-          print("Pinned CPython 3.12.10, Pygame 2.6.1, and Cython 0.29.36 for Android compatibility")
+          print("Pinned CPython 3.12.10, Pygame 2.6.1, Cython 3.1.3; expose Cython to the Pygame build")
           PY
 
       - name: Build ARM64 debug APK
