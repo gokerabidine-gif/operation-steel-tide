@@ -26,7 +26,7 @@ jobs:
       - name: Checkout repository and Heaven3D source
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
 
       - name: Validate Android launcher syntax
         run: |
@@ -58,6 +58,13 @@ jobs:
         run: |
           python3 -m pip install --user --upgrade pip
           python3 -m pip install --user buildozer cython==0.29.36
+
+      - name: Fetch Heaven3D source (shallow clone)
+        run: |
+          set -eux
+          mkdir -p third_party
+          git clone --depth 1 --filter=blob:none https://github.com/lolgg313/Heaven3D.git third_party/Heaven3D
+          test -f third_party/Heaven3D/Heaven3D.py
 
       - name: Stage the complete Heaven3D game and licensed game assets
         run: |
