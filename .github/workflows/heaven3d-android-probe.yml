@@ -32,12 +32,35 @@ jobs:
       - name: Install Android build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y             build-essential ccache git zip unzip             libffi-dev libssl-dev zlib1g-dev             libncurses5-dev libncursesw5-dev             libtinfo5 cmake libltdl-dev             autoconf automake libtool pkg-config
+          sudo apt-get install -y \
+            build-essential ccache git zip unzip \
+            libffi-dev libssl-dev zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libltdl-dev \
+            autoconf automake libtool pkg-config
 
       - name: Install Buildozer
         run: |
           python3 -m pip install --user --upgrade pip
           python3 -m pip install --user buildozer cython==0.29.36
+
+      - name: Prepare Android Python recipes
+        run: |
+          mkdir -p android_heaven3d_probe/.buildozer/android/platform
+          git clone --depth 1 --branch develop https://github.com/kivy/python-for-android.git android_heaven3d_probe/.buildozer/android/platform/python-for-android
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android_heaven3d_probe/.buildozer/android/platform/python-for-android/pythonforandroid/recipes")
+          python_recipe = root / "python3" / "__init__.py"
+          pygame_recipe = root / "pygame" / "__init__.py"
+          p = python_recipe.read_text()
+          p = p.replace("version = '3.14.2'", "version = '3.13.2'")
+          python_recipe.write_text(p)
+          p = pygame_recipe.read_text()
+          p = p.replace("version = '2.1.0'", "version = '2.6.1'")
+          pygame_recipe.write_text(p)
+          print("Pinned Android build recipes: CPython 3.13.2 and Pygame 2.6.1")
+          PY
 
       - name: Build ARM64 debug APK
         working-directory: android_heaven3d_probe
