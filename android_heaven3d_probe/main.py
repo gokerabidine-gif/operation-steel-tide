@@ -1,7 +1,6 @@
-""""Android OpenGL/ModernGL probe with Android-native startup diagnostics."""
+"""Android OpenGL/ModernGL probe with Android-native startup diagnostics."""
 import os
 import sys
-import time
 import traceback
 import struct
 
@@ -12,38 +11,33 @@ def log(message):
     line = str(message)
     try:
         with open(LOG_PATH, "a", encoding="utf-8") as stream:
-            stream.write(line + "\\n")
+            stream.write(line + "\n")
     except Exception:
         pass
     print(line, flush=True)
     try:
-        sys.stderr.write(line + "\\n")
+        sys.stderr.write(line + "\n")
         sys.stderr.flush()
     except Exception:
         pass
 
 
 def android_alert(message):
-    """Use an Android dialog even when Pygame cannot import or initialize."""
+    """Show an Android toast even if Pygame cannot import."""
     try:
         from jnius import autoclass
         PythonActivity = autoclass("org.kivy.android.PythonActivity")
-        AlertDialogBuilder = autoclass("android.app.AlertDialog$Builder")
+        Toast = autoclass("android.widget.Toast")
         activity = PythonActivity.mActivity
-        builder = AlertDialogBuilder(activity)
-        builder.setTitle("Heaven3D startup error")
-        builder.setMessage(str(message)[-2500:])
-        builder.setCancelable(False)
-        builder.setPositiveButton("Close", None)
-        builder.show()
+        toast = Toast.makeText(activity, str(message)[-900:], Toast.LENGTH_LONG)
+        toast.show()
         return True
-    except Exception as dialog_error:
-        log("ANDROID_DIALOG_FAILED=" + repr(dialog_error))
+    except Exception as toast_error:
+        log("ANDROID_TOAST_FAILED=" + repr(toast_error))
         return False
 
 
 def show_failure(pygame, error_text):
-    """Show a readable failure screen if SDL is available."""
     try:
         from pygame.locals import QUIT, KEYDOWN, K_ESCAPE
         try:
