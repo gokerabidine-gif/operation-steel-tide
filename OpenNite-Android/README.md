@@ -27,12 +27,11 @@ git submodule update --init --recursive
 bash ./OpenNite-Android/scripts/prepare-upstream.sh
 ```
 
-The preparation script copies the mobile touch adapter into the upstream source tree and applies the verified integration patch. It does not yet replace Electron runtime APIs or produce an APK.
+The preparation script copies the touch and browser-runtime adapters into the upstream source tree and applies patches for match-lifecycle controls plus IndexedDB-backed GLB loading. The runtime adapter still needs validation in a real browser/Capacitor build; it does not produce an APK.
 
 ## Mobile requirements still outstanding
 
-- Replace Electron-only persistence, file, map-download, window, and updater APIs with Android/browser-compatible implementations.
-- Add IndexedDB-backed storage for JSON and GLB maps.
+- Validate the new browser runtime bridge and IndexedDB-backed GLB map storage in the actual game.
 - Handle Android lifecycle, safe areas, orientation, audio focus, and local storage.
 - Provide mobile GPU quality presets; do not claim stable 60 FPS until tested on physical devices.
 - Add Capacitor/Android project and a separate GitHub Actions APK build.
