@@ -28,3 +28,16 @@ From upstream `src/game/player.js` and `src/game/game.js`:
 The SWAP button emits one positive wheel step. Verify desired direction and slot behavior in-game.
 
 This patch is an integration patch, not a complete Android port. Runtime storage, map binary persistence, Android packaging, and device testing remain outstanding.
+
+
+## Browser runtime bridge
+
+`adapters/browser-runtime.js` installs a minimal `window.opennite` bridge before the settings/account/map managers initialize. Settings and account intentionally retain their existing localStorage fallbacks. The bridge provides:
+- safe HTTP(S) external links;
+- a browser fullscreen request where supported;
+- map list/read/download/remove using IndexedDB;
+- `maps.readBinary(file)` for locally stored GLB blobs.
+
+Patch `0002-browser-runtime-and-glb.patch` imports this bridge before app initialization and changes the GLB loader to read an installed binary from IndexedDB before trying the network/bundled map path.
+
+The adapter is not yet proven in Capacitor. File-editor operations and the Electron updater remain unsupported in the Android runtime and must stay unavailable/disabled until intentionally implemented.
