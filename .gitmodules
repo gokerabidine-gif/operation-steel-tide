@@ -1,0 +1,4 @@
+[submodule "OpenNite-Android/upstream"]
+	path = OpenNite-Android/upstream
+	url = https://github.com/jirohn/OpenNite.git
+	branch = main
