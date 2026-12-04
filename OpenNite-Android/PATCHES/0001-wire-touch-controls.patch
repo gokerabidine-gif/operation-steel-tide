@@ -17,7 +17,7 @@ diff --git a/src/main.js b/src/main.js
 +    this.touchControls = installTouchControls(this.input, document.body);
      this.ui = new UI(this.uiRoot, this, settings, this.maps, this.audio, account);
      this.game = new Game(this.canvas, this.uiRoot, settings, this.audio, this.input, this);
-@@ -110,6 +112,7 @@
+@@ -110,6 +113,7 @@
        await this.game.startMatch({
          map,
          bots: settings.get('maxBots'),
@@ -25,7 +25,7 @@ diff --git a/src/main.js b/src/main.js
        });
 +      this.touchControls?.setEnabled(true);
        this.hideLoading();
-@@ -130,7 +133,8 @@
+@@ -130,7 +134,8 @@
        await this.game.startMatch({
          map,
          training: true,
@@ -34,23 +34,23 @@ diff --git a/src/main.js b/src/main.js
        });
 +      this.touchControls?.setEnabled(true);
        this.hideLoading();
-@@ -145,5 +149,6 @@
+@@ -145,5 +150,6 @@
    requestPause() {
      if (!this.game || this.game.mode !== 'playing' || this.game.ending || this.game.paused) return;
 +    this.touchControls?.setEnabled(false);
      this.game.setPaused(true);
      this.ui.showPause();
-@@ -151,4 +156,5 @@
+@@ -151,4 +157,5 @@
    resumeGame() {
      this.ui.clear();
      this.game.resume();
 +    this.touchControls?.setEnabled(true);
-@@ -156,4 +162,5 @@
+@@ -156,4 +163,5 @@
    returnToMenu() {
 +    this.touchControls?.setEnabled(false);
      this.game.disposeMatch();
      this.ui.showMenu();
-@@ -161,5 +168,6 @@
+@@ -161,5 +169,6 @@
    onMatchEnd(result) {
 +    this.touchControls?.setEnabled(false);
      if (this.game) this.game.paused = true;
