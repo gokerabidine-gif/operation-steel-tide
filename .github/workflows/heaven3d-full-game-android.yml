@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - codex/add-heaven3d-submodule
+      - codex/heaven3d-android-crash-screen
     paths:
       - "android_heaven3d_game/**"
       - ".github/workflows/heaven3d-full-game-android.yml"
