@@ -1,12 +1,12 @@
 diff --git a/src/main.js b/src/main.js
 --- a/src/main.js
 +++ b/src/main.js
-@@ -7,6 +7,7 @@
+@@ -7,4 +7,5 @@
  import { Input } from './core/input.js';
  import { installTouchControls } from './adapters/touch-controls.js';
 +import { installBrowserRuntime } from './adapters/browser-runtime.js';
  import { MapManager } from './core/map-manager.js';
-@@ -26,2 +27,3 @@
+@@ -29,2 +29,3 @@
    async init() {
 +    installBrowserRuntime();
      this.setLoading(8, 'Cargando configuración...');
