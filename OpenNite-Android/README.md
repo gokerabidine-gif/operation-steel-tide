@@ -1,27 +1,41 @@
 # OpenNite Android (isolated port)
 
-This directory is reserved for an Android-native adaptation of [OpenNite](https://github.com/jirohn/OpenNite).
+This workspace tracks the public [OpenNite](https://github.com/jirohn/OpenNite) game source as a pinned Git submodule at `upstream/`. The pinned upstream revision is `77e21249cf1cd57b96c0d68fb8745cb131bf4f3f`.
 
 ## Status
 
-**Porting preparation only — no APK is published yet.**
+**Source pinned and touch-input adaptation prepared — no APK is published yet.**
 
 The upstream project is a Three.js/React browser game packaged for desktop with Electron. Its current release workflow creates Windows installers; it does not contain an Android Gradle project or Android export configuration.
 
-The Android version must remain isolated from the existing Godot game in the repository. Do not replace, rename, or modify the root Godot project to add this port.
+The Android version remains isolated from the existing Godot game in the repository. Do not replace, rename, or modify the root Godot project to add this port.
 
-## Requirements for a usable Android build
+## Get the source
 
-- Preserve the upstream Three.js game, assets, maps, and gameplay.
+Clone the repository with submodules enabled:
+
+```sh
+git clone --recurse-submodules https://github.com/gokerabidine-gif/operation-steel-tide.git
+cd operation-steel-tide/OpenNite-Android
+./scripts/prepare-upstream.sh
+```
+
+If the repository was already cloned without submodules:
+
+```sh
+git submodule update --init --recursive
+./OpenNite-Android/scripts/prepare-upstream.sh
+```
+
+The preparation script copies the mobile touch adapter into the upstream source tree and applies the verified integration patch. It does not yet replace Electron runtime APIs or produce an APK.
+
+## Mobile requirements still outstanding
+
 - Replace Electron-only persistence, file, map-download, window, and updater APIs with Android/browser-compatible implementations.
-- Add real touch controls: left movement joystick, right-side camera/look area, and contextual buttons for jump, aim, fire, reload, crouch, and interact.
+- Add IndexedDB-backed storage for JSON and GLB maps.
 - Handle Android lifecycle, safe areas, orientation, audio focus, and local storage.
-- Provide quality presets appropriate for mobile GPUs; do not claim stable 60 FPS until tested on physical devices.
-- Build a signed or debug APK through a separate GitHub Actions workflow.
-- Keep upstream license notices and all third-party asset attributions.
+- Provide mobile GPU quality presets; do not claim stable 60 FPS until tested on physical devices.
+- Add Capacitor/Android project and a separate GitHub Actions APK build.
+- Test startup, training/match loading, movement, camera, weapons, audio, map install/remove, persistence, pause/resume, and performance on a real Android device.
 
-## Why there is no APK workflow yet
-
-A simple WebView/Capacitor wrapper would not be enough: the current game input is keyboard/mouse-oriented, and some map and desktop functions depend on Electron IPC. Publishing an APK before replacing these paths would produce an incomplete or unusable mobile game.
-
-See [PORTING_PLAN.md](PORTING_PLAN.md) for the implementation gates.
+A simple WebView/Capactor wrapper is not enough on its own. The upstream game still needs a proper mobile runtime and device validation.
