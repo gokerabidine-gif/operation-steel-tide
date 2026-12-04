@@ -1,6 +1,12 @@
 name: OpenNite browser port validation
 
 on:
+  push:
+    branches:
+      - "feature/opennite-android-port"
+    paths:
+      - "OpenNite-Android/**"
+      - ".github/workflows/opennite-browser-check.yml"
   pull_request:
     paths:
       - "OpenNite-Android/**"
