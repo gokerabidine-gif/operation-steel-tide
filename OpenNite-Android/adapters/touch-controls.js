@@ -50,7 +50,6 @@ export function installTouchControls(input, host = document.body) {
   }
 
   const previousAutoLock = input.autoLock;
-  input.autoLock = true;
   const root = document.createElement('div');
   root.className = 'on-touch-root';
   root.style.display = 'none';
@@ -170,7 +169,6 @@ export function installTouchControls(input, host = document.body) {
       if (state.action === 'fire') setMouse(0, false);
       else if (state.action === 'aim') setMouse(2, false);
       else if (ACTION_KEYS[state.action]) setKey(ACTION_KEYS[state.action], false);
-      else if (state.action === 'sprint') setKey(ACTION_KEYS.sprint, false);
     }
   }
 
