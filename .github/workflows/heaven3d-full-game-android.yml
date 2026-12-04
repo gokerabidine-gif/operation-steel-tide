@@ -148,14 +148,13 @@ jobs:
       - name: Verify APK output
         run: |
           set -eux
-          ARM64_APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*arm64-v8a*.apk" -type f | head -n 1)
-          X86_APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*x86_64*.apk" -type f | head -n 1)
-          test -n "$ARM64_APK"
-          test -n "$X86_APK"
-          echo "ARM64 APK (distribution): $ARM64_APK"
-          echo "x86_64 APK (emulator test only): $X86_APK"
-          ls -lh "$ARM64_APK" "$X86_APK"
-          sha256sum "$ARM64_APK" "$X86_APK"
+          MULTI_ABI_APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*arm64-v8a*x86_64*.apk" -type f | head -n 1)
+          test -n "$MULTI_ABI_APK"
+          echo "Multi-ABI APK (ARM64 distribution + x86_64 emulator test): $MULTI_ABI_APK"
+          ls -lh "$MULTI_ABI_APK"
+          sha256sum "$MULTI_ABI_APK"
+          mkdir -p android_heaven3d_game/dist
+          cp "$MULTI_ABI_APK" android_heaven3d_game/dist/heaven3d-hqfps-arena.apk
 
       - name: Enable KVM for Android runtime test
         run: |
@@ -175,8 +174,9 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -eu
-            APK="$(find android_heaven3d_game/bin -maxdepth 1 -type f -name '*x86_64*.apk' | head -n 1)"
+            APK="$(find android_heaven3d_game/bin -maxdepth 1 -type f -name '*arm64-v8a*x86_64*.apk' | head -n 1)"
             test -n "$APK"
+            echo "Installing multi-ABI APK on x86_64 emulator: $APK"
             adb install -r "$APK"
             adb logcat -c
             adb shell monkey -p org.operationsteeltide.heaven3dhqfps 1
@@ -211,6 +211,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: heaven3d-hqfps-arena-full-game-arm64
-          path: android_heaven3d_game/bin/*arm64-v8a*.apk
+          path: android_heaven3d_game/dist/heaven3d-hqfps-arena.apk
           if-no-files-found: error
           retention-days: 14
