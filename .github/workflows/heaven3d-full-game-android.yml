@@ -10,6 +10,12 @@ on:
       - ".github/workflows/heaven3d-full-game-android.yml"
       - ".gitmodules"
       - "third_party/Heaven3D"
+  pull_request:
+    paths:
+      - "android_heaven3d_game/**"
+      - ".github/workflows/heaven3d-full-game-android.yml"
+      - ".gitmodules"
+      - "third_party/Heaven3D"
 
 jobs:
   build-full-game:
