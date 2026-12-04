@@ -58,8 +58,12 @@ jobs:
               path.write_text(source)
           pygame_recipe = root / "pygame" / "__init__.py"
           source = pygame_recipe.read_text().replace("version = '2.1.0'", "version = '2.6.1'")
+          source = source.replace(
+              "depends = ['sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']",
+              "depends = ['cython', 'sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']"
+          )
           pygame_recipe.write_text(source)
-          print("Pinned matching host/target CPython 3.13.2 and Pygame 2.6.1")
+          print("Pinned CPython 3.13.2, Pygame 2.6.1, and host-installed Cython dependency")
           PY
 
       - name: Build ARM64 debug APK
