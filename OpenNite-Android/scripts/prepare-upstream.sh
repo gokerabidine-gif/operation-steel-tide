@@ -97,9 +97,32 @@ new_loader = """    const storedBlob = await window.opennite?.maps?.readBinary?.
     const buffer = storedBlob ? await storedBlob.arrayBuffer() : await res.arrayBuffer();"""
 world = replace_once(world, old_loader, new_loader, "IndexedDB GLB loader")
 
+# Preserve GLB map metadata: normalizeMapData intentionally converts JSON maps
+# and drops desktop-only fields such as type/file. A GLB must bypass normalization.
+map_path = main_path.parent / "core" / "map-manager.js"
+map_manager = map_path.read_text(encoding="utf-8")
+map_manager = replace_once(
+    map_manager,
+    "    if (installed && (!bundledVersion || installedVersion >= bundledVersion)) return normalizeMapData(installed);",
+    "    if (installed && (!bundledVersion || installedVersion >= bundledVersion)) {\n      return installed.type === 'glb' ? { ...installed, type: 'glb' } : normalizeMapData(installed);\n    }",
+    "installed GLB map preservation",
+)
+map_manager = replace_once(
+    map_manager,
+    "    if (installed) return normalizeMapData(installed);\n    throw new Error(`Mapa \"\u0024{id}\" no encontrado`);",
+    "    if (entry?.type === 'glb') return { ...entry, type: 'glb' };\n    if (installed) return installed.type === 'glb' ? { ...installed, type: 'glb' } : normalizeMapData(installed);\n    throw new Error(`Mapa \"\u0024{id}\" no encontrado`);",
+    "bundled GLB map preservation",
+)
+map_manager = replace_once(
+    map_manager,
+    "          id, name: data.name || id, description: data.description || 'Mapa descargado',\n          file: `${id}.json`, size: data.size || 4096, theme: data.theme || 'temperate',",
+    "          id, name: data.name || id, description: data.description || 'Mapa descargado',\n          type: data.type, file: data.file || `${id}.json`, scale: data.scale || 1, size: data.size || 4096, theme: data.theme || 'temperate',",
+    "installed map catalog metadata",
+)
 main_path.write_text(main, encoding="utf-8")
 world_path.write_text(world, encoding="utf-8")
-print("OpenNite browser runtime and touch controls integrated.")
+map_path.write_text(map_manager, encoding="utf-8")
+print("OpenNite browser runtime, touch controls, and GLB map metadata integrated.")
 PY
 
 echo "OpenNite source adapters prepared."
