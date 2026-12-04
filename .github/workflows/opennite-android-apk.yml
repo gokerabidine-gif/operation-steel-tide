@@ -1,0 +1,104 @@
+name: OpenNite Android APK
+
+on:
+  push:
+    branches:
+      - "feature/opennite-android-port"
+    paths:
+      - "OpenNite-Android/**"
+      - ".github/workflows/opennite-android-apk.yml"
+  pull_request:
+    paths:
+      - "OpenNite-Android/**"
+      - ".github/workflows/opennite-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source and pinned OpenNite submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: OpenNite-Android/upstream/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Verify pinned upstream
+        working-directory: OpenNite-Android/upstream
+        run: |
+          test "$(git rev-parse HEAD)" = "77e21249cf1cd57b96c0d68fb8745cb131bf4f3f"
+          test -f package-lock.json
+          test -f src/main.js
+
+      - name: Apply browser runtime and touch controls
+        run: bash OpenNite-Android/scripts/prepare-upstream.sh
+
+      - name: Install upstream dependencies
+        working-directory: OpenNite-Android/upstream
+        run: npm ci
+
+      - name: Build web game
+        working-directory: OpenNite-Android/upstream
+        run: npm run build
+
+      - name: Add Capacitor Android wrapper
+        working-directory: OpenNite-Android/upstream
+        run: |
+          npm install --no-save @capacitor/core@6.2.1 @capacitor/cli@6.2.1 @capacitor/android@6.2.1
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.gokerabidine.opennite",
+            "appName": "OpenNite",
+            "webDir": "dist",
+            "bundledWebRuntime": false,
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: OpenNite-Android/upstream/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK output
+        run: |
+          APK="OpenNite-Android/upstream/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p output
+          cp "$APK" output/OpenNite-Android-debug.apk
+          sha256sum output/OpenNite-Android-debug.apk
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenNite-Android-debug-APK
+          path: output/OpenNite-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 7
