@@ -50,3 +50,11 @@ jobs:
       - name: Build browser bundle
         working-directory: OpenNite-Android/upstream
         run: npm run build
+
+      - name: Upload browser build for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: opennite-browser-preview
+          path: OpenNite-Android/upstream/dist/
+          if-no-files-found: error
+          retention-days: 7
