@@ -225,8 +225,8 @@ def main():
             engine_source = source_file.read()
         shader_directive = "#version 330 core"
         shader_replacement = (
-            "#version 300 es\\n"
-            "precision highp float;\\n"
+            "#version 300 es\n"
+            "precision highp float;\n"
             "precision highp int;"
         )
         shader_count = engine_source.count(shader_directive)
