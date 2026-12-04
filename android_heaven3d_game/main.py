@@ -152,7 +152,16 @@ def _install_android_gles_compat(engine_module):
                     pygame.display.gl_set_attribute(attr, value)
                 except Exception as exc:
                     log("Could not set " + attr_name + ": " + repr(exc))
-        return real_set_mode(*args, **kwargs)
+        surface = real_set_mode(*args, **kwargs)
+        if flags & pygame.OPENGL:
+            for attr_name in ("GL_CONTEXT_PROFILE_MASK", "GL_CONTEXT_MAJOR_VERSION", "GL_CONTEXT_MINOR_VERSION"):
+                attr = getattr(pygame, attr_name, None)
+                if attr is not None:
+                    try:
+                        log("SDL GL " + attr_name + "=" + str(pygame.display.gl_get_attribute(attr)))
+                    except Exception as exc:
+                        log("Could not read " + attr_name + ": " + repr(exc))
+        return surface
 
     pygame.display.set_mode = android_set_mode
 
