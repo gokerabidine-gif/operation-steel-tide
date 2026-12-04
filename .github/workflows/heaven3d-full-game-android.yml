@@ -148,6 +148,56 @@ jobs:
           ls -lh "$APK"
           sha256sum "$APK"
 
+      - name: Enable KVM for Android runtime test
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=1"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and launch APK in Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -eu
+            APK="$(find android_heaven3d_game/bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+            test -n "$APK"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p org.operationsteeltide.heaven3dhqfps 1
+            STARTED=0
+            for attempt in $(seq 1 90); do
+              LOGS="$(adb logcat -d -s Heaven3DStartup:E)"
+              if printf '%s' "$LOGS" | grep -Fq "STARTUP FAILED AT:"; then
+                printf '%s\n' "$LOGS"
+                echo "Heaven3D startup failed in Android emulator"
+                exit 1
+              fi
+              if printf '%s' "$LOGS" | grep -Fq "Engine initialized successfully; entering game loop"; then
+                STARTED=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$STARTED" -ne 1 ]; then
+              adb logcat -d -s Heaven3DStartup:E
+              echo "Heaven3D did not reach the game loop within 180 seconds"
+              exit 1
+            fi
+            sleep 20
+            if ! adb shell pidof org.operationsteeltide.heaven3dhqfps >/dev/null; then
+              adb logcat -d -s Heaven3DStartup:E
+              echo "Heaven3D process exited after entering the game loop"
+              exit 1
+            fi
+            echo "Android emulator runtime smoke test passed"
+
       - name: Upload complete game APK
         uses: actions/upload-artifact@v4
         with:
