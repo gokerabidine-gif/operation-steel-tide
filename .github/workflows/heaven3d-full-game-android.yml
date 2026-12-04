@@ -1,0 +1,117 @@
+name: Heaven3D Full Game Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/add-heaven3d-submodule
+    paths:
+      - "android_heaven3d_game/**"
+      - ".github/workflows/heaven3d-full-game-android.yml"
+      - ".gitmodules"
+      - "third_party/Heaven3D"
+  pull_request:
+    paths:
+      - "android_heaven3d_game/**"
+      - ".github/workflows/heaven3d-full-game-android.yml"
+      - ".gitmodules"
+      - "third_party/Heaven3D"
+
+jobs:
+  build-full-game:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository and Heaven3D source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential ccache git zip unzip \
+            libffi-dev libssl-dev zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libltdl-dev \
+            autoconf automake libtool pkg-config
+
+      - name: Install Buildozer
+        run: |
+          python3 -m pip install --user --upgrade pip
+          python3 -m pip install --user buildozer cython==0.29.36
+
+      - name: Stage the complete Heaven3D game and licensed game assets
+        run: |
+          set -eux
+          test -f third_party/Heaven3D/Heaven3D.py
+          mkdir -p android_heaven3d_game/game_project/packages
+          cp third_party/Heaven3D/Heaven3D.py android_heaven3d_game/Heaven3D.py
+          cp third_party/Heaven3D/templates/hqfps_arena/main.heaven3d android_heaven3d_game/game_project/main.heaven3d
+          cp -a third_party/Heaven3D/templates/hqfps_arena/scripts android_heaven3d_game/game_project/
+          cp -a third_party/Heaven3D/packages/hqfps_weapons android_heaven3d_game/game_project/packages/
+          cp -a third_party/Heaven3D/packages/mh_characters android_heaven3d_game/game_project/packages/
+          cp third_party/Heaven3D/packages/hqfps_weapons/ASSETS_LICENSE.md android_heaven3d_game/game_project/packages/hqfps_weapons/
+          cp third_party/Heaven3D/packages/mh_characters/ASSETS_LICENSE.md android_heaven3d_game/game_project/packages/mh_characters/
+          echo "Bundled file count:"
+          find android_heaven3d_game -type f | wc -l
+          echo "Bundled size:"
+          du -sh android_heaven3d_game
+
+      - name: Prepare Android Python recipes
+        run: |
+          mkdir -p android_heaven3d_game/.buildozer/android/platform
+          git clone --depth 1 --branch develop https://github.com/kivy/python-for-android.git android_heaven3d_game/.buildozer/android/platform/python-for-android
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android_heaven3d_game/.buildozer/android/platform/python-for-android/pythonforandroid/recipes")
+          for recipe in ("python3", "hostpython3"):
+              path = root / recipe / "__init__.py"
+              source = path.read_text()
+              source = source.replace("3.14.2", "3.12.10")
+              path.write_text(source)
+          cython_recipe = root / "cython" / "__init__.py"
+          source = cython_recipe.read_text().replace("version = '0.29.36'", "version = '3.1.3'")
+          cython_recipe.write_text(source)
+          pygame_recipe = root / "pygame" / "__init__.py"
+          source = pygame_recipe.read_text().replace("version = '2.1.0'", "version = '2.6.1'")
+          source = source.replace(
+              "depends = ['sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']",
+              "depends = ['cython', 'sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']"
+          )
+          source = source.replace(
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n",
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n        env['PYTHONPATH'] = self.get_recipe('cython', self.ctx).get_build_dir(arch.arch)\n"
+          )
+          pygame_recipe.write_text(source)
+          print("Pinned CPython 3.12.10, Pygame 2.6.1 and Cython 3.1.3")
+          PY
+
+      - name: Build complete ARM64 Android APK
+        working-directory: android_heaven3d_game
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer android debug
+
+      - name: Verify APK output
+        run: |
+          set -eux
+          APK=$(find android_heaven3d_game/bin -maxdepth 1 -name "*.apk" -type f | head -n 1)
+          test -n "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload complete game APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: heaven3d-hqfps-arena-full-game-arm64
+          path: android_heaven3d_game/bin/*.apk
+          if-no-files-found: error
+          retention-days: 14

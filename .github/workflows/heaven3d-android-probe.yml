@@ -1,0 +1,90 @@
+name: Heaven3D Android graphics probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/add-heaven3d-submodule
+    paths:
+      - "android_heaven3d_probe/**"
+      - ".github/workflows/heaven3d-android-probe.yml"
+  pull_request:
+    paths:
+      - "android_heaven3d_probe/**"
+      - ".github/workflows/heaven3d-android-probe.yml"
+
+jobs:
+  build-probe:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential ccache git zip unzip \
+            libffi-dev libssl-dev zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libltdl-dev \
+            autoconf automake libtool pkg-config
+
+      - name: Install Buildozer
+        run: |
+          python3 -m pip install --user --upgrade pip
+          python3 -m pip install --user buildozer cython==0.29.36
+
+      - name: Prepare Android Python recipes
+        run: |
+          mkdir -p android_heaven3d_probe/.buildozer/android/platform
+          git clone --depth 1 --branch develop https://github.com/kivy/python-for-android.git android_heaven3d_probe/.buildozer/android/platform/python-for-android
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android_heaven3d_probe/.buildozer/android/platform/python-for-android/pythonforandroid/recipes")
+          for recipe in ("python3", "hostpython3"):
+              path = root / recipe / "__init__.py"
+              source = path.read_text()
+              source = source.replace("3.14.2", "3.12.10")
+              path.write_text(source)
+          cython_recipe = root / "cython" / "__init__.py"
+          source = cython_recipe.read_text().replace("version = '0.29.36'", "version = '3.1.3'")
+          cython_recipe.write_text(source)
+
+          pygame_recipe = root / "pygame" / "__init__.py"
+          source = pygame_recipe.read_text().replace("version = '2.1.0'", "version = '2.6.1'")
+          source = source.replace(
+              "depends = ['sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']",
+              "depends = ['cython', 'sdl2', 'sdl2_image', 'sdl2_mixer', 'sdl2_ttf', 'setuptools', 'jpeg', 'png']"
+          )
+          source = source.replace(
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n",
+              "    def get_recipe_env(self, arch):\n        env = super().get_recipe_env(arch)\n        env['PYTHONPATH'] = self.get_recipe('cython', self.ctx).get_build_dir(arch.arch)\n"
+          )
+          pygame_recipe.write_text(source)
+          print("Pinned CPython 3.12.10, Pygame 2.6.1, Cython 3.1.3; expose Cython to the Pygame build")
+          PY
+
+      - name: Build ARM64 debug APK
+        working-directory: android_heaven3d_probe
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer android debug
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heaven3d-android-probe-arm64
+          path: android_heaven3d_probe/bin/*.apk
+          if-no-files-found: error
+          retention-days: 7
