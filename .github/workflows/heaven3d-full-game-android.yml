@@ -28,6 +28,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Validate Android launcher syntax
+        run: |
+          python3 -m py_compile android_heaven3d_game/main.py
+          echo "Launcher syntax check passed"
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
