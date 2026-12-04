@@ -14,9 +14,9 @@ Source: https://github.com/jirohn/OpenNite (public repository, branch `main`).
 
 ## Required work, in order
 
-1. **Isolate upstream source** under this directory without changing the root Godot game or its existing Android workflow.
+1. **Source isolation completed:** pin upstream OpenNite as a Git submodule under `OpenNite-Android/upstream`, leaving the root Godot game and its Android workflow untouched. The current pin is `77e21249cf1cd57b96c0d68fb8745cb131bf4f3f`.
 2. **Create an Android runtime adapter** replacing Electron IPC with browser-compatible storage, IndexedDB-backed map files, safe external-link handling, and Android lifecycle behavior. Disable desktop updater/window operations on Android.
-3. **Implement touch input in the game layer**, not merely HTML buttons: movement joystick, camera drag/look, tap/hold fire, aim, jump, crouch, reload, interact, weapon switching, and multi-touch arbitration.
+3. **Touch-input preparation completed, integration pending:** a multi-touch adapter and a patch/script are committed. Upstream key and mouse bindings were inspected; integration still needs to be applied to the pinned source and tested in a running match.
 4. **Adapt UI and rendering** for portrait/landscape policy, notches/safe areas, mobile scaling, touch targets, memory pressure, and GPU quality presets.
 5. **Add Capacitor/Android project and CI build** only after the runtime adapter and touch input are implemented.
 6. **Validate** startup, training/match loading, character movement, camera, weapons, audio, map install/remove, persistence, pause/resume, and performance on a real Android device.
@@ -29,6 +29,14 @@ Source: https://github.com/jirohn/OpenNite (public repository, branch `main`).
 - JSON and GLB map install/remove work without Electron.
 - Android back/pause/resume does not corrupt a match.
 - APK is produced by CI and installed/launched on a physical Android device before it is described as tested.
+
+## Current status
+
+- Upstream source is pinned as a submodule.
+- A touch adapter is authored and the upstream action mappings have been checked against `player.js` and `game.js`.
+- A preparation script and lifecycle integration patch are included.
+- The patch has not been executed against a full local checkout in this environment; do not call the touch port tested.
+- No Android runtime adapter, Capacitor project, or APK exists yet.
 
 ## Current decision
 
