@@ -2,6 +2,12 @@ name: Heaven3D Android graphics probe
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/add-heaven3d-submodule
+    paths:
+      - "android_heaven3d_probe/**"
+      - ".github/workflows/heaven3d-android-probe.yml"
   pull_request:
     paths:
       - "android_heaven3d_probe/**"
