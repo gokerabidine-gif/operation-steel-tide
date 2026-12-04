@@ -39,6 +39,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up stable Android SDK packages
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools,platforms;android-35,build-tools;35.0.0'
+
       - name: Install Android build dependencies
         run: |
           sudo apt-get update
@@ -98,6 +103,28 @@ jobs:
           )
           pygame_recipe.write_text(source)
           print("Pinned CPython 3.12.10, Pygame 2.6.1 and Cython 3.1.3")
+          PY
+
+      - name: Configure Buildozer to use the stable SDK
+        working-directory: android_heaven3d_game
+        run: |
+          set -eux
+          test -n "$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$(command -v sdkmanager)" "$ANDROID_HOME/tools/bin/sdkmanager"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("buildozer.spec")
+          content = path.read_text()
+          content = content.replace(
+              "android.sdk_path = /usr/local/lib/android/sdk",
+              "android.sdk_path = " + os.environ["ANDROID_HOME"]
+          )
+          path.write_text(content)
+          print("Using Android SDK:", os.environ["ANDROID_HOME"])
           PY
 
       - name: Build complete ARM64 Android APK
