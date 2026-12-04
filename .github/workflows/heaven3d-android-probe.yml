@@ -51,15 +51,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root = Path("android_heaven3d_probe/.buildozer/android/platform/python-for-android/pythonforandroid/recipes")
-          python_recipe = root / "python3" / "__init__.py"
+          for recipe in ("python3", "hostpython3"):
+              path = root / recipe / "__init__.py"
+              source = path.read_text()
+              source = source.replace("3.14.2", "3.13.2")
+              path.write_text(source)
           pygame_recipe = root / "pygame" / "__init__.py"
-          p = python_recipe.read_text()
-          p = p.replace("version = '3.14.2'", "version = '3.13.2'")
-          python_recipe.write_text(p)
-          p = pygame_recipe.read_text()
-          p = p.replace("version = '2.1.0'", "version = '2.6.1'")
-          pygame_recipe.write_text(p)
-          print("Pinned Android build recipes: CPython 3.13.2 and Pygame 2.6.1")
+          source = pygame_recipe.read_text().replace("version = '2.1.0'", "version = '2.6.1'")
+          pygame_recipe.write_text(source)
+          print("Pinned matching host/target CPython 3.13.2 and Pygame 2.6.1")
           PY
 
       - name: Build ARM64 debug APK
