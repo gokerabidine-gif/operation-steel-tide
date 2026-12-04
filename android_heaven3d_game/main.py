@@ -97,6 +97,79 @@ def show_failure(details):
         log("Could not keep failure screen open: " + repr(exc))
 
 
+
+def _install_android_gles_compat(engine_module):
+    """Request GLES 3.0 and translate the engine's GLSL 330 shaders to GLSL ES 300."""
+    import moderngl
+
+    # Android provides OpenGL ES. ModernGL's desktop default requirement (3.3)
+    # rejects a valid GLES 3.0 context, so request the GLES 3.0 feature level.
+    original_create_context = moderngl.create_context
+
+    def create_android_context(*args, **kwargs):
+        kwargs.setdefault("require", 300)
+        ctx = original_create_context(*args, **kwargs)
+        version = getattr(ctx, "version_code", 0)
+        info = getattr(ctx, "info", {})
+        log("OpenGL context created; version_code=" + str(version))
+        for key in ("GL_VENDOR", "GL_RENDERER", "GL_VERSION", "GLSL_VERSION"):
+            try:
+                if key in info:
+                    log(key + ": " + str(info[key]))
+            except Exception:
+                pass
+        if version < 300:
+            raise RuntimeError(
+                "Android graphics context is below OpenGL ES 3.0; "
+                "Heaven3D requires GLES 3.0 for its renderer."
+            )
+        return ctx
+
+    moderngl.create_context = create_android_context
+
+    # SDL creates the OpenGL surface inside HeavenEngine. On Android that
+    # surface must be an ES context, not a desktop core-profile context.
+    real_set_mode = pygame.display.set_mode
+
+    def android_set_mode(*args, **kwargs):
+        flags = kwargs.get("flags", args[1] if len(args) > 1 else 0)
+        if flags & pygame.OPENGL:
+            attributes = (
+                ("GL_CONTEXT_PROFILE_MASK", "GL_CONTEXT_PROFILE_ES", 4),
+                ("GL_CONTEXT_MAJOR_VERSION", None, 3),
+                ("GL_CONTEXT_MINOR_VERSION", None, 0),
+                ("GL_DEPTH_SIZE", None, 24),
+                ("GL_STENCIL_SIZE", None, 8),
+                ("GL_DOUBLEBUFFER", None, 1),
+            )
+            for attr_name, value_name, value in attributes:
+                attr = getattr(pygame, attr_name, None)
+                if attr is None:
+                    continue
+                if value_name:
+                    value = getattr(pygame, value_name, value)
+                try:
+                    pygame.display.gl_set_attribute(attr, value)
+                except Exception as exc:
+                    log("Could not set " + attr_name + ": " + repr(exc))
+        return real_set_mode(*args, **kwargs)
+
+    pygame.display.set_mode = android_set_mode
+
+    # All built-in renderer shaders are GLSL 330 core. GLES 3.0 uses GLSL ES
+    # 300; precision defaults are mandatory in fragment shaders.
+    converted = 0
+    for name, value in list(vars(engine_module).items()):
+        if isinstance(value, str) and "#version 330 core" in value:
+            engine_module.__dict__[name] = value.replace(
+                "#version 330 core",
+                "#version 300 es\nprecision highp float;\nprecision highp int;"
+            )
+            converted += 1
+    log("Translated built-in GLSL shaders from 330 core to 300 es: " + str(converted))
+    if converted < 1:
+        raise RuntimeError("No GLSL 330 shaders were found for Android GLES translation")
+
 def main():
     global pygame, screen, font, clock, stage
     try:
@@ -138,6 +211,7 @@ def main():
         show_status("Loading Heaven3D engine")
         sys.path.insert(0, HERE)
         import Heaven3D as H
+        _install_android_gles_compat(H)
         H._h3d_set_splash_mode("off")
 
         stage = "Creating OpenGL context and renderer"
