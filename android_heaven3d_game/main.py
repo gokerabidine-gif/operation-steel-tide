@@ -1,12 +1,18 @@
-"""Launch Heaven3D and keep a readable on-device error screen if startup fails."""
+"""Heaven3D Android startup diagnostics and staged loading screen."""
 import os
 import sys
+import time
 import textwrap
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.join(HERE, "game_project", "main.heaven3d")
 LOG = os.path.join(os.path.expanduser("~"), "heaven3d_android_startup.log")
+pygame = None
+screen = None
+font = None
+clock = None
+stage = "Python bootstrap"
 
 
 def log(message):
@@ -14,102 +20,121 @@ def log(message):
     try:
         with open(LOG, "a", encoding="utf-8") as stream:
             stream.write(line + "\n")
+            stream.flush()
     except Exception:
         pass
     try:
         print(line, flush=True)
     except Exception:
         pass
-
-
-def show_startup_error(pygame, screen_size, stage, details):
-    """Show the real Python/OpenGL startup exception instead of closing."""
+    # Android logcat is useful when the process exits before a screen can stay open.
     try:
-        width, height = screen_size
-        screen = pygame.display.set_mode((width, height))
-        pygame.display.set_caption("Heaven3D - Startup diagnostic")
-        font_size = max(18, min(30, width // 42))
-        font = pygame.font.Font(None, font_size)
-        small = pygame.font.Font(None, max(16, font_size - 4))
-        lines = [
-            "HEAVEN3D COULD NOT START",
-            "",
-            "Startup stage: " + str(stage),
-            "Scroll to read the full error.",
-            "",
-        ]
-        for raw in str(details).splitlines():
-            wrapped = textwrap.wrap(raw, width=max(28, width // max(8, font_size // 2)),
-                                    replace_whitespace=False, drop_whitespace=False)
-            lines.extend(wrapped or [""])
-        rendered = [font.render(line, True, (255, 110, 90)) if i == 0
-                    else small.render(line, True, (235, 235, 235))
-                    for i, line in enumerate(lines)]
-        line_height = max(24, font_size + 5)
-        scroll = 0
-        max_scroll = max(0, len(rendered) * line_height - height + 30)
-        clock = pygame.time.Clock()
-        running = True
-        while running:
+        from jnius import autoclass
+        autoclass("android.util.Log").e("Heaven3DStartup", line)
+    except Exception:
+        pass
+
+
+def show_status(message, detail=""):
+    """Draw a simple non-OpenGL diagnostic/loading screen and pump Android events."""
+    global screen, font, clock
+    log("STAGE: " + message + ((" | " + detail) if detail else ""))
+    if screen is None or pygame is None:
+        return
+    try:
+        screen.fill((15, 20, 29))
+        heading = font.render("HEAVEN3D - STARTUP CHECK", True, (110, 205, 255))
+        screen.blit(heading, (24, 28))
+        lines = [message, detail, "Please wait..."]
+        y = 105
+        for line in lines:
+            if line:
+                wrapped = textwrap.wrap(str(line), width=58) or [""]
+                for part in wrapped:
+                    rendered = font.render(part, True, (240, 240, 240))
+                    screen.blit(rendered, (24, y))
+                    y += 34
+        pygame.display.flip()
+        # Briefly process events so Android does not treat the splash as frozen.
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                raise SystemExit
+        clock.tick(15)
+    except SystemExit:
+        raise
+    except BaseException as exc:
+        log("Status screen unavailable: " + repr(exc))
+
+
+def show_failure(details):
+    log("STARTUP FAILED AT: " + stage)
+    log(details)
+    try:
+        from jnius import autoclass
+        autoclass("android.util.Log").e("Heaven3DStartup", details)
+    except Exception:
+        pass
+    if screen is None:
+        return
+    try:
+        lines = ["STARTUP FAILED", stage, "Error details are saved in heaven3d_android_startup.log", ""]
+        lines.extend(str(details).splitlines()[-18:])
+        while True:
+            screen.fill((35, 12, 16))
+            y = 18
+            for line in lines:
+                for part in (textwrap.wrap(line, width=62) or [""]):
+                    screen.blit(font.render(part, True, (255, 225, 225)), (16, y))
+                    y += 27
+            pygame.display.flip()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
-                    running = False
-                elif event.type == pygame.KEYDOWN:
-                    if event.key in (pygame.K_ESCAPE, pygame.K_BACK):
-                        running = False
-                    elif event.key == pygame.K_UP:
-                        scroll = max(0, scroll - line_height * 3)
-                    elif event.key == pygame.K_DOWN:
-                        scroll = min(max_scroll, scroll + line_height * 3)
-                elif event.type == pygame.MOUSEWHEEL:
-                    scroll = min(max_scroll, max(0, scroll - event.y * line_height * 3))
-                elif event.type == getattr(pygame, "FINGERDOWN", -999):
-                    scroll = min(max_scroll, scroll + line_height * 4)
-            screen.fill((17, 20, 26))
-            y = 12 - scroll
-            for item in rendered:
-                if -line_height < y < height:
-                    screen.blit(item, (14, y))
-                y += line_height
-            pygame.display.flip()
-            clock.tick(30)
-    except BaseException as display_error:
-        log("Could not display diagnostic screen: " + repr(display_error))
+                    return
+                if event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_BACK):
+                    return
+            clock.tick(10)
+    except BaseException as exc:
+        log("Could not keep failure screen open: " + repr(exc))
 
 
 def main():
-    stage = "Python bootstrap"
-    pygame = None
-    screen_size = (1280, 720)
+    global pygame, screen, font, clock, stage
     try:
-        if os.path.exists(LOG):
-            os.remove(LOG)
-        log("Heaven3D Android boot diagnostic")
+        try:
+            if os.path.exists(LOG):
+                os.remove(LOG)
+        except Exception:
+            pass
+        log("Heaven3D Android diagnostic boot")
         log("Python: " + sys.version)
-        log("Project: " + PROJECT)
-        if not os.path.isfile(PROJECT):
-            raise FileNotFoundError("Bundled game project is missing: " + PROJECT)
+        log("Project path: " + PROJECT)
 
-        stage = "Importing Pygame / creating Android display"
+        stage = "Initializing Android display (Pygame/SDL)"
         import pygame as pygame_module
         pygame = pygame_module
         pygame.init()
         info = pygame.display.Info()
         width = max(960, int(info.current_w or 1280))
         height = max(540, int(info.current_h or 720))
-        screen_size = (width, height)
-        pygame.display.set_mode(screen_size)
-        pygame.display.set_caption("Heaven3D - Starting")
-        pygame.display.flip()
-        log("Display ready: %sx%s" % screen_size)
+        screen = pygame.display.set_mode((width, height))
+        pygame.display.set_caption("Heaven3D - Startup check")
+        font = pygame.font.Font(None, 28)
+        clock = pygame.time.Clock()
+        show_status("Starting diagnostic...", "Preparing game files")
 
-        stage = "Importing Heaven3D engine"
+        stage = "Checking bundled game files"
+        show_status("Checking game files")
+        if not os.path.isfile(PROJECT):
+            raise FileNotFoundError("Missing bundled project: " + PROJECT)
+
+        stage = "Loading Heaven3D Python engine"
+        show_status("Loading Heaven3D engine")
         sys.path.insert(0, HERE)
         import Heaven3D as H
         H._h3d_set_splash_mode("off")
 
-        stage = "Creating OpenGL window/context and renderer"
-        log("Creating Heaven3D runtime; renderer/context errors will remain visible")
+        stage = "Creating OpenGL context and renderer"
+        show_status("Creating graphics context", "Checking OpenGL and renderer compatibility")
         game = H.HeavenEngine(
             mode="runtime",
             width=width,
@@ -117,16 +142,14 @@ def main():
             project_path=PROJECT,
         )
 
-        stage = "Running game loop"
-        log("Heaven3D runtime initialized; entering game loop")
+        stage = "Entering game loop"
+        show_status("Engine initialized", "Starting game...")
+        log("Engine initialized successfully; entering game loop")
         game.run()
     except BaseException:
         details = traceback.format_exc()
-        log("FATAL AT STAGE: " + stage)
-        log(details)
-        if pygame is not None:
-            show_startup_error(pygame, screen_size, stage, details)
-        else:
+        show_failure(details)
+        if screen is None:
             raise
 
 
