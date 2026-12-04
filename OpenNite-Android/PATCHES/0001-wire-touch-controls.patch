@@ -1,0 +1,48 @@
+diff --git a/src/main.js b/src/main.js
+--- a/src/main.js
++++ b/src/main.js
+@@
+ import { Input } from './core/input.js';
++import { installTouchControls } from './adapters/touch-controls.js';
+ import { MapManager } from './core/map-manager.js';
+@@
+     this.audio = new AudioEngine(settings);
+     this.input = new Input(this.canvas);
++    // Touch overlay stays hidden until a match/training session starts.
++    this.touchControls = installTouchControls(this.input, document.body);
+     this.ui = new UI(this.uiRoot, this, settings, this.maps, this.audio, account);
+@@
+       await this.game.startMatch({
+         map,
+         bots: settings.get('maxBots'),
+         difficulty: settings.get('botDifficulty'),
+       });
++      this.touchControls?.setEnabled(true);
+       this.hideLoading();
+@@
+       await this.game.startMatch({
+         map,
+         training: true,
+         bots: 0,
+         difficulty: 'easy',
+       });
++      this.touchControls?.setEnabled(true);
+       this.hideLoading();
+@@
+   requestPause() {
+     if (!this.game || this.game.mode !== 'playing' || this.game.ending || this.game.paused) return;
++    this.touchControls?.setEnabled(false);
+     this.game.setPaused(true);
+@@
+   resumeGame() {
+     this.ui.clear();
+     this.game.resume();
++    this.touchControls?.setEnabled(true);
+@@
+   returnToMenu() {
++    this.touchControls?.setEnabled(false);
+     this.game.disposeMatch();
+@@
+   onMatchEnd(result) {
++    this.touchControls?.setEnabled(false);
+     if (this.game) this.game.paused = true;
