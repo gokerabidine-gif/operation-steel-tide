@@ -1,0 +1,46 @@
+name: OpenNite browser port validation
+
+on:
+  pull_request:
+    paths:
+      - "OpenNite-Android/**"
+      - ".github/workflows/opennite-browser-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out port branch and pinned upstream submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: OpenNite-Android/upstream/package-lock.json
+
+      - name: Verify pinned upstream source
+        working-directory: OpenNite-Android/upstream
+        run: |
+          test "$(git rev-parse HEAD)" = "77e21249cf1cd57b96c0d68fb8745cb131bf4f3f"
+          test -f package-lock.json
+          test -f src/main.js
+
+      - name: Apply mobile adapters and source patches
+        run: bash OpenNite-Android/scripts/prepare-upstream.sh
+
+      - name: Install upstream dependencies
+        working-directory: OpenNite-Android/upstream
+        run: npm ci
+
+      - name: Build browser bundle
+        working-directory: OpenNite-Android/upstream
+        run: npm run build
