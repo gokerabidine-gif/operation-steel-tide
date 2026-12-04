@@ -6,19 +6,19 @@ This repository tracks the upstream Heaven3D engine as a Git submodule at
 when this integration was prepared).
 
 - Upstream: https://github.com/lolgg313/Heaven3D
-- Upstream license: Apache-2.0 for the engine source. Individual bundled asset
-  packs have separate terms; do not copy or redistribute their raw assets
-  unless their specific license permits it.
-- This is a source reference, **not an Android port and not an APK**.
-- The upstream project currently documents desktop runtime/export targets.
-  Android support must be proven separately before enabling an APK workflow.
+- Upstream engine source license: Apache-2.0. Individual bundled asset packs
+  have separate terms; do not copy or redistribute raw assets unless their
+  specific license permits it.
+- This is a source reference and feasibility work, **not an Android port and
+  not an APK**.
+- The upstream documents Python 3.10+ and desktop OpenGL 3.3 Core as runtime
+  requirements, with Windows/Linux/macOS export targets.
 
 ## Why it is a submodule
 
 Keeping upstream as a submodule preserves its history and avoids copying
-third-party assets with mixed redistribution terms into this MIT game
-repository. Update it deliberately after reviewing the upstream changes and
-asset licenses.
+third-party assets with mixed redistribution terms into this game repository.
+Update it deliberately after reviewing upstream changes and asset licenses.
 
 ## Clone
 
@@ -32,22 +32,62 @@ If the repository was already cloned:
 git submodule update --init --recursive
 ```
 
-## Android port checklist
+## Source inspection: current Android blockers
 
-1. Identify a supported Android Python/runtime packaging route for the exact
-   Python dependencies used by Heaven3D.
-2. Verify that its Pygame window/input layer can create an Android surface and
-   receive touch input.
-3. Verify ModernGL context creation against Android OpenGL ES; desktop OpenGL
-   context creation is not sufficient evidence.
-4. Isolate a minimal runtime entry point that does not import the desktop Hub,
-   editor, or Tkinter UI.
-5. Add an Android touch-control layer and lifecycle handling (pause/resume,
-   focus loss, rotation, back button).
-6. Build a debug APK in CI and install/run it on a real ARM64 Android device.
-7. Only then consider importing compatible gameplay assets. Check the exact
-   license for each asset pack first.
+The upstream runtime entry point is separable from the editor, which is
+useful, but the following blockers remain:
 
-No Android build job is added at this stage because the upstream engine has
-not yet passed these compatibility checks. The existing Operation Steel Tide
-Godot Android workflow remains unchanged.
+1. **Graphics API mismatch risk.** Heaven3D requests a desktop OpenGL context
+   through `pygame.display.set_mode(..., OPENGL | DOUBLEBUF)` and then calls
+   `moderngl.create_context()`. The renderer's built-in GLSL shaders use
+   `#version 330 core`. Android devices expose OpenGL ES, not desktop OpenGL
+   3.3 Core as a general guarantee. A GLES-compatible context/backend and
+   shader adaptation or translation must be demonstrated; a capable phone
+   GPU alone does not prove compatibility.
+2. **Native Python extensions.** The declared dependencies include ModernGL,
+   pyglm, NumPy and Numba. ModernGL's upstream build configuration contains an
+   Android target, but that does not establish that its window/context
+   integration works with this engine on Android. Each native dependency
+   needs an ARM64 Android build or a supported Python-for-Android recipe.
+3. **Numba.** The engine treats Numba as optional at import time and has a
+   Python fallback, so the first prototype should disable/omit Numba rather
+   than make it an APK blocker. Performance without JIT must be measured.
+4. **Desktop input assumptions.** The main loop handles keyboard and mouse
+   events (KEYDOWN/KEYUP, mouse buttons and mouse motion). A mobile build needs
+   touch controls, virtual joystick, camera drag, multi-touch, and Android
+   lifecycle handling.
+5. **Renderer cost.** The default renderer enables shadows, SSAO, bloom, FXAA
+   and 4x MSAA, and sets a 4096 shadow map. These defaults are too aggressive
+   to assume for a mobile prototype. Add low/medium/high mobile profiles and
+   measure GPU memory, thermal behavior and frame time on-device.
+6. **Desktop-only UI.** The Hub/editor and Tkinter-based tools are out of scope
+   for the first Android runtime. Only a minimal game runtime should be
+   packaged.
+
+## Recommended prototype sequence
+
+1. Build a minimal ARM64 Android app with the chosen Python packaging route
+   and verify a Pygame SDL surface plus touch input.
+2. Prove a ModernGL context can be created on that surface. Record the actual
+   GL vendor, renderer and version strings from the device.
+3. Render one triangle using the exact shader language/profile supported by
+   the device. Then test depth, framebuffer objects, multiple render targets,
+   floating-point textures and shadow-map formats individually.
+4. Build a stripped Heaven3D runtime with Numba disabled and without Hub,
+   editor, Tkinter or desktop-only modules.
+5. Add touch controls and Android pause/resume/focus handling.
+6. Only after the graphics and dependency tests pass, add the character,
+   animation, physics and a small test scene. Reduce renderer settings before
+   profiling.
+7. Produce a debug APK in CI and install/run it on a real ARM64 Android device.
+   Do not call the port successful until the app boots, renders and accepts
+   touch input on-device.
+
+## Current decision
+
+**Feasible only as an experimental port; not yet proven.** The main risk is
+not packaging Python alone: it is providing the OpenGL 3.3-style rendering
+pipeline on Android's OpenGL ES stack and getting the native modules built.
+Do not add a misleading APK workflow until the minimal graphics proof passes.
+
+The existing Operation Steel Tide Android workflow remains unchanged.
