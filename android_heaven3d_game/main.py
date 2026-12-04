@@ -116,7 +116,14 @@ def main():
         info = pygame.display.Info()
         width = max(960, int(info.current_w or 1280))
         height = max(540, int(info.current_h or 720))
-        screen = pygame.display.set_mode((width, height))
+        # Heaven3D uses ModernGL; it requires an actual OpenGL-capable SDL surface.
+        # A plain Pygame window (without OPENGL) leaves no current GL context,
+        # causing startup to terminate when ModernGL initializes.
+        from pygame.locals import OPENGL, DOUBLEBUF
+        pygame.display.gl_set_attribute(pygame.GL_DOUBLEBUFFER, 1)
+        log("Requesting SDL OpenGL surface")
+        screen = pygame.display.set_mode((width, height), OPENGL | DOUBLEBUF)
+        log("SDL OpenGL surface created")
         pygame.display.set_caption("Heaven3D - Startup check")
         font = pygame.font.Font(None, 28)
         clock = pygame.time.Clock()
