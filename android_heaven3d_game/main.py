@@ -176,8 +176,10 @@ def _install_android_gles_compat(engine_module):
             )
             converted += 1
     log("Translated built-in GLSL shaders from 330 core to 300 es: " + str(converted))
-    if converted < 1:
-        raise RuntimeError("No GLSL 330 shaders were found for Android GLES translation")
+    if converted:
+        log("Translated module-level GLSL strings: " + str(converted))
+    else:
+        log("Module-level shader strings were already translated before engine import")
 
 def main():
     global pygame, screen, font, clock, stage
@@ -215,6 +217,28 @@ def main():
         show_status("Checking game files")
         if not os.path.isfile(PROJECT):
             raise FileNotFoundError("Missing bundled project: " + PROJECT)
+
+        stage = "Preparing Android-compatible shader source"
+        show_status("Preparing graphics shaders", "Adapting shader language for Android GLES")
+        engine_source_path = os.path.join(HERE, "Heaven3D.py")
+        with open(engine_source_path, "r", encoding="utf-8") as source_file:
+            engine_source = source_file.read()
+        shader_directive = "#version 330 core"
+        shader_replacement = (
+            "#version 300 es\\n"
+            "precision highp float;\\n"
+            "precision highp int;"
+        )
+        shader_count = engine_source.count(shader_directive)
+        if shader_count:
+            engine_source = engine_source.replace(shader_directive, shader_replacement)
+            with open(engine_source_path, "w", encoding="utf-8") as source_file:
+                source_file.write(engine_source)
+        remaining_desktop_shaders = engine_source.count(shader_directive)
+        log("Android shader source conversion: converted=" + str(shader_count)
+            + ", remaining desktop directives=" + str(remaining_desktop_shaders))
+        if remaining_desktop_shaders:
+            raise RuntimeError("Unconverted desktop GLSL directives remain in Heaven3D.py")
 
         stage = "Loading Heaven3D Python engine"
         show_status("Loading Heaven3D engine")
