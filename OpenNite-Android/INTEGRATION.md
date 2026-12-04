@@ -1,8 +1,6 @@
 # Applying the mobile input adapter
 
-The upstream source is kept separate from the existing Godot project. When importing OpenNite into this directory, place the adapter at `src/adapters/touch-controls.js` and apply:
-
-`PATCHES/0001-wire-touch-controls.patch`
+The upstream source is kept separate from the existing Godot project. Run `bash OpenNite-Android/scripts/prepare-upstream.sh` from the repository root (or `bash ./scripts/prepare-upstream.sh` from this directory). The script copies the adapters and makes guarded, idempotent edits to the pinned upstream files.
 
 The patch targets the currently inspected upstream `src/main.js` and wires the overlay to actual match lifecycle events:
 - controls remain hidden in menus and lobby;
