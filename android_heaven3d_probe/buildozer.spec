@@ -1,11 +1,11 @@
 [app]
-title = Heaven3D Android Probe
-package.name = heaven3dprobe
+title = Heaven3D Android SDL Probe
+package.name = heaven3dsdlprobe
 package.domain = org.operationsteeltide
 source.dir = .
 source.include_exts = py,txt
-version = 0.1
-requirements = python3,pygame,moderngl,numpy,pyglm
+version = 0.2
+requirements = python3,pygame
 orientation = landscape
 fullscreen = 1
 android.api = 35
